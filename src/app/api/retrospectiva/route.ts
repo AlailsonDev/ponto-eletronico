@@ -2,8 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb, verificarTokenAtivo } from "@/lib/firebase/admin";
 import { admitidoNoPeriodo, construirRetrospectiva, dataLocalISO, periodoPendenteHoje } from "@/services/retrospectiva.server";
+import { RETROSPECTIVA_HABILITADA } from "@/lib/funcionalidades";
 
 export async function GET(request: NextRequest) {
+  // Funcionalidade desligada: não gera, não grava insígnia e não devolve nada.
+  if (!RETROSPECTIVA_HABILITADA) return NextResponse.json({ retrospectiva: null, deveExibir: false });
   try {
     const token = request.headers.get("authorization")?.replace(/^Bearer /, "");
     if (!token) return NextResponse.json({ erro: "Não autenticado." }, { status: 401 });
@@ -64,6 +67,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!RETROSPECTIVA_HABILITADA) return NextResponse.json({ erro: "Funcionalidade indisponível." }, { status: 404 });
   try {
     const token = request.headers.get("authorization")?.replace(/^Bearer /, "");
     if (!token) return NextResponse.json({ erro: "Não autenticado." }, { status: 401 });

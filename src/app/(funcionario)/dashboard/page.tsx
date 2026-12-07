@@ -12,13 +12,15 @@ import { ResumoJornadaCards } from "@/components/ponto/ResumoJornadaCards";
 import { saudacaoPorHorario } from "@/lib/formatadores";
 import { useRetrospectiva } from "@/hooks/useRetrospectiva";
 import { RetrospectivaModal } from "@/components/retrospectiva/RetrospectivaModal";
+import { RETROSPECTIVA_HABILITADA } from "@/lib/funcionalidades";
 import dynamic from "next/dynamic";
 
 const MapaLocalizacao = dynamic(() => import("@/components/ponto/MapaLocalizacao").then((modulo) => modulo.MapaLocalizacao), { ssr: false });
 
 function DashboardConteudo() {
   const { perfil } = useAuth();
-  const retrospectiva = useRetrospectiva(perfil);
+  // Com a funcionalidade desligada, o hook recebe null e não chama a API.
+  const retrospectiva = useRetrospectiva(RETROSPECTIVA_HABILITADA ? perfil : null);
   const agora = useRelogio();
   const { resumo, proximoTipo, diaNaoTrabalhado, registrar, registrando, carregando, erro, limparErro, localTrabalho, geolocalizacao } =
     usePontoHoje(perfil);
