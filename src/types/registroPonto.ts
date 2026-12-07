@@ -30,6 +30,11 @@ export interface RegistroPonto {
   // geolocalização) — usado para excluir o dia da nota de regularidade da
   // retrospectiva, sem puni-lo nem premiá-lo.
   registroRetroativo?: boolean;
+  // Só em registros SAIDA: o funcionário encerrou o dia antes do previsto
+  // pela opção "Preciso sair mais cedo", informando o motivo. Pode ocorrer
+  // sem SAIDA_ALMOCO/RETORNO_ALMOCO — a SAIDA encerra o dia de qualquer forma.
+  saidaAntecipada?: boolean;
+  motivoSaidaAntecipada?: string;
   precisaoMetros?: number;
   distanciaMetros?: number;
   localTrabalhoId?: string;

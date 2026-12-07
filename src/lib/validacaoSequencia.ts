@@ -11,6 +11,10 @@ export function proximoTipoPermitido(
 ): TipoRegistro | null {
   const tiposFeitos = new Set(registrosHoje.map((r) => r.tipo));
 
+  // SAIDA sempre encerra o dia — inclusive a saída antecipada, que pode
+  // acontecer sem os registros de almoço.
+  if (tiposFeitos.has("SAIDA")) return null;
+
   for (const tipo of SEQUENCIA_PONTO) {
     if (!tiposFeitos.has(tipo)) {
       return tipo;
@@ -47,6 +51,9 @@ export const TIPO_ANTERIOR: Partial<Record<TipoRegistro, TipoRegistro>> = {
   RETORNO_ALMOCO: "SAIDA_ALMOCO",
   SAIDA: "RETORNO_ALMOCO",
 };
+
+export const MOTIVO_SAIDA_ANTECIPADA_MIN = 5;
+export const MOTIVO_SAIDA_ANTECIPADA_MAX = 500;
 
 /** ID determinístico de um registro de ponto: "{usuarioId}_{data}_{tipo}". */
 export function idRegistroPonto(usuarioId: string, data: string, tipo: TipoRegistro): string {

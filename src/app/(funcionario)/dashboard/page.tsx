@@ -9,6 +9,7 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { StatusJornada } from "@/components/ponto/StatusJornada";
 import { BotaoRegistro } from "@/components/ponto/BotaoRegistro";
 import { ResumoJornadaCards } from "@/components/ponto/ResumoJornadaCards";
+import { SaidaAntecipada } from "@/components/ponto/SaidaAntecipada";
 import { saudacaoPorHorario } from "@/lib/formatadores";
 import { useRetrospectiva } from "@/hooks/useRetrospectiva";
 import { RetrospectivaModal } from "@/components/retrospectiva/RetrospectivaModal";
@@ -22,7 +23,7 @@ function DashboardConteudo() {
   // Com a funcionalidade desligada, o hook recebe null e não chama a API.
   const retrospectiva = useRetrospectiva(RETROSPECTIVA_HABILITADA ? perfil : null);
   const agora = useRelogio();
-  const { resumo, proximoTipo, diaNaoTrabalhado, registrar, registrando, carregando, erro, limparErro, localTrabalho, geolocalizacao } =
+  const { resumo, proximoTipo, podeSairAntecipado, diaNaoTrabalhado, registrar, registrando, carregando, erro, limparErro, localTrabalho, geolocalizacao } =
     usePontoHoje(perfil);
 
   if (!perfil) return null;
@@ -118,8 +119,17 @@ function DashboardConteudo() {
               diaNaoTrabalhado={diaNaoTrabalhado}
               registrando={registrando}
               desabilitado={geolocalizacao.obrigatoria && !geolocalizacao.valida}
-              onRegistrar={registrar}
+              saidaAntecipada={!!resumo.saida?.saidaAntecipada}
+              onRegistrar={() => registrar()}
             />
+
+            {podeSairAntecipado && (
+              <SaidaAntecipada
+                registrando={registrando}
+                desabilitado={geolocalizacao.obrigatoria && !geolocalizacao.valida}
+                onConfirmar={(motivo) => registrar(motivo)}
+              />
+            )}
 
             <div>
               <h2 className="mb-3 font-display text-sm font-semibold text-ink-900">

@@ -53,7 +53,12 @@ export function usePontoHoje(usuario: Usuario | null) {
     buscarJornada(usuario.jornadaId).then(setJornada).catch(() => setJornada(null));
   }, [usuario?.jornadaId]);
 
-  const registrar = useCallback(async () => {
+  /**
+   * Sem motivo: registra o próximo marco da sequência.
+   * Com motivo: saída antecipada — registra SAIDA na hora, pulando os
+   * registros de almoço que faltarem, e encerra o dia.
+   */
+  const registrar = useCallback(async (motivoSaidaAntecipada?: string) => {
     if (!usuario) return;
     if (diaNaoTrabalhado) return;
     if (geolocalizacao.obrigatoria && (!geolocalizacao.valida || !geolocalizacao.posicao)) {
@@ -62,15 +67,20 @@ export function usePontoHoje(usuario: Usuario | null) {
     }
     const proximoTipo = proximoTipoPermitido(registros);
     if (!proximoTipo) return;
+    const antecipada = motivoSaidaAntecipada !== undefined;
+    if (antecipada && proximoTipo === "ENTRADA") return;
 
     setErro(null);
     setRegistrando(true);
     try {
-      await registrarPonto(usuario, hoje, proximoTipo, geolocalizacao.posicao ? {
-        latitude: geolocalizacao.posicao.latitude,
-        longitude: geolocalizacao.posicao.longitude,
-        precisaoMetros: geolocalizacao.posicao.accuracy,
-      } : undefined);
+      await registrarPonto(usuario, hoje, antecipada ? "SAIDA" : proximoTipo, {
+        ...(geolocalizacao.posicao ? {
+          latitude: geolocalizacao.posicao.latitude,
+          longitude: geolocalizacao.posicao.longitude,
+          precisaoMetros: geolocalizacao.posicao.accuracy,
+        } : {}),
+        ...(antecipada ? { saidaAntecipada: true, motivoSaidaAntecipada: motivoSaidaAntecipada.trim() } : {}),
+      });
       // Não precisamos atualizar o estado manualmente: o onSnapshot já
       // vai receber o novo documento e re-renderizar.
     } catch (err) {
@@ -83,6 +93,8 @@ export function usePontoHoje(usuario: Usuario | null) {
 
   const resumo = calcularResumoDia(hoje, registros, jornada);
   const proximoTipo = diaNaoTrabalhado ? null : proximoTipoPermitido(registros);
+  // Só faz sentido sair mais cedo depois de ter entrado e antes de sair.
+  const podeSairAntecipado = !!proximoTipo && proximoTipo !== "ENTRADA";
 
-  return { resumo, proximoTipo, diaNaoTrabalhado, registrar, registrando, carregando, erro, limparErro: () => setErro(null), localTrabalho, geolocalizacao };
+  return { resumo, proximoTipo, podeSairAntecipado, diaNaoTrabalhado, registrar, registrando, carregando, erro, limparErro: () => setErro(null), localTrabalho, geolocalizacao };
 }

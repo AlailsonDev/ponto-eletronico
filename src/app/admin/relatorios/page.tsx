@@ -71,6 +71,7 @@ async function baixarExcel(linhas: LinhaRelatorio[], anoMes: string) {
     { header: "Precisão (m)", key: "precisao", width: 16 },
     { header: "Status", key: "status", width: 20 },
     { header: "Motivo da ausência", key: "motivoAusencia", width: 30 },
+    { header: "Motivo da saída antecipada", key: "motivoSaidaAntecipada", width: 34 },
   ];
   aplicarEstiloCabecalho(detalhamento.getRow(1));
   for (const linha of linhas) {
@@ -93,11 +94,12 @@ async function baixarExcel(linhas: LinhaRelatorio[], anoMes: string) {
           ? RÓTULOS_CATEGORIA_AUSENCIA[dia.ausencia.categoria]
           : ehFimDeSemana && !temAtividade
             ? "Fim de semana"
-            : dia.incompleta ? "Incompleto" : "Normal",
+            : dia.incompleta ? "Incompleto" : dia.saida?.saidaAntecipada ? "Saída antecipada" : "Normal",
         localizacao: dia.entrada?.geolocalizacaoValidada ? "Validada" : "Não informada",
         distancia: dia.entrada?.distanciaMetros ?? "-",
         precisao: dia.entrada?.precisaoMetros ?? "-",
         motivoAusencia: dia.ausencia?.motivo ?? "-",
+        motivoSaidaAntecipada: dia.saida?.motivoSaidaAntecipada ?? "-",
       });
       // Sombreia a linha do fim de semana sem atividade, pra ficar fácil
       // distinguir de relance ao rolar a planilha inteira.
@@ -107,7 +109,7 @@ async function baixarExcel(linhas: LinhaRelatorio[], anoMes: string) {
       }
     }
   }
-  detalhamento.autoFilter = { from: "A1", to: "O1" };
+  detalhamento.autoFilter = { from: "A1", to: "P1" };
   detalhamento.views = [{ state: "frozen", ySplit: 1 }];
 
   const buffer = await workbook.xlsx.writeBuffer();

@@ -37,6 +37,11 @@ export function StatusJornada({ resumo }: { resumo: ResumoJornadaDia }) {
             >
               {formatarHorario(registro?.dataHora)}
             </span>
+            {registro?.saidaAntecipada && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 font-body text-[11px] font-semibold text-amber-600">
+                Antecipada
+              </span>
+            )}
           </div>
         );
       })}

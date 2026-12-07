@@ -38,7 +38,13 @@ export async function registrarPonto(
   usuario: Usuario,
   data: string,
   tipo: TipoRegistro,
-  opcoes: { latitude?: number; longitude?: number; precisaoMetros?: number } = {}
+  opcoes: {
+    latitude?: number;
+    longitude?: number;
+    precisaoMetros?: number;
+    saidaAntecipada?: boolean;
+    motivoSaidaAntecipada?: string;
+  } = {}
 ): Promise<void> {
   const user = auth.currentUser;
   if (!user) throw new Error("Sua sessão expirou. Faça login novamente.");

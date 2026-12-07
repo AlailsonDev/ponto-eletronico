@@ -45,6 +45,17 @@ export function calcularResumoDia(
     }
   }
 
+  // Saída antecipada durante o almoço (saiu para almoçar e não voltou): o
+  // tempo entre a saída para o almoço e a SAIDA não é trabalho, então conta
+  // só da entrada até a saída para o almoço.
+  if (saida?.saidaAntecipada && entrada?.dataHora && saidaAlmoco?.dataHora && !retornoAlmoco) {
+    const saidaAlmocoMinutos = timestampParaMinutosDoDia(saidaAlmoco.dataHora);
+    const entradaMinutos = timestampParaMinutosDoDia(entrada.dataHora);
+    if (saidaAlmocoMinutos !== undefined && entradaMinutos !== undefined) {
+      resumo.minutosTrabalhados = Math.max(0, saidaAlmocoMinutos - entradaMinutos);
+    }
+  }
+
   // Sem jornada configurada, ainda mostramos os valores derivados dos
   // registros; apenas atraso e hora extra dependem da jornada.
   if (!jornada) return resumo;
@@ -74,7 +85,10 @@ export function calcularResumoDia(
   // toISOString(), que na virada da noite em UTC-3 já aponta pro dia
   // seguinte e marcava o próprio dia de hoje como "passado" prematuramente.
   const ehDataPassada = data < dataHojeISO();
-  resumo.incompleta = ehDataPassada && !(entrada && saidaAlmoco && retornoAlmoco && saida);
+  // Dia encerrado por saída antecipada não é "incompleto": a falta dos
+  // registros de almoço é justificada pelo motivo informado.
+  const encerradoAntecipadamente = !!(entrada && saida?.saidaAntecipada);
+  resumo.incompleta = ehDataPassada && !encerradoAntecipadamente && !(entrada && saidaAlmoco && retornoAlmoco && saida);
 
   return resumo;
 }

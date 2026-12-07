@@ -2,7 +2,7 @@ import { NextRequest, NextResponse, userAgent } from "next/server";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { adminDb, verificarTokenAtivo } from "@/lib/firebase/admin";
 import { coordenadasValidas, dispositivoMovel, distanciaEmMetros, localTrabalhoDoUsuario, PRECISAO_MAXIMA_METROS } from "@/lib/geolocalizacao";
-import { idRegistroPonto, TIPO_ANTERIOR } from "@/lib/validacaoSequencia";
+import { idRegistroPonto, MOTIVO_SAIDA_ANTECIPADA_MAX, MOTIVO_SAIDA_ANTECIPADA_MIN, TIPO_ANTERIOR } from "@/lib/validacaoSequencia";
 import type { TipoRegistro } from "@/types/registroPonto";
 
 const TIPOS: TipoRegistro[] = ["ENTRADA", "SAIDA_ALMOCO", "RETORNO_ALMOCO", "SAIDA"];
@@ -13,6 +13,8 @@ interface RegistroInput {
   latitude?: number;
   longitude?: number;
   precisaoMetros?: number;
+  saidaAntecipada?: boolean;
+  motivoSaidaAntecipada?: string;
 }
 
 function dataLocalHoje(): string {
@@ -33,6 +35,13 @@ export async function POST(request: NextRequest) {
     const body = (await request.json()) as RegistroInput;
     if (!body.data || body.data !== dataLocalHoje() || !body.tipo || !TIPOS.includes(body.tipo)) {
       return NextResponse.json({ erro: "Dados do registro inválidos.", codigo: "DADOS_INVALIDOS" }, { status: 400 });
+    }
+    // Saída antecipada: SAIDA que pode pular os registros de almoço, desde
+    // que haja ENTRADA e um motivo.
+    const saidaAntecipada = body.saidaAntecipada === true;
+    const motivoSaidaAntecipada = typeof body.motivoSaidaAntecipada === "string" ? body.motivoSaidaAntecipada.trim() : "";
+    if (saidaAntecipada && (body.tipo !== "SAIDA" || motivoSaidaAntecipada.length < MOTIVO_SAIDA_ANTECIPADA_MIN || motivoSaidaAntecipada.length > MOTIVO_SAIDA_ANTECIPADA_MAX)) {
+      return NextResponse.json({ erro: `Informe o motivo da saída antecipada (entre ${MOTIVO_SAIDA_ANTECIPADA_MIN} e ${MOTIVO_SAIDA_ANTECIPADA_MAX} caracteres).`, codigo: "MOTIVO_INVALIDO" }, { status: 400 });
     }
     const informouLatitude = body.latitude !== undefined;
     const informouLongitude = body.longitude !== undefined;
@@ -78,7 +87,15 @@ export async function POST(request: NextRequest) {
     await adminDb.runTransaction(async (transaction) => {
       const registroSnapshot = await transaction.get(registroRef);
       if (registroSnapshot.exists) throw new Error("REGISTRO_JA_EXISTE");
-      const tipoAnterior = TIPO_ANTERIOR[body.tipo!];
+      // Depois da SAIDA (normal ou antecipada) o dia está encerrado: nenhum
+      // outro registro é aceito, mesmo os de almoço que ficaram faltando.
+      if (body.tipo !== "SAIDA") {
+        const saida = await transaction.get(adminDb.collection("registros_ponto").doc(idRegistroPonto(uid, body.data!, "SAIDA")));
+        if (saida.exists) throw new Error("DIA_ENCERRADO");
+      }
+      // A saída antecipada só exige a ENTRADA; a saída normal segue a
+      // sequência completa.
+      const tipoAnterior = saidaAntecipada ? "ENTRADA" : TIPO_ANTERIOR[body.tipo!];
       if (tipoAnterior) {
         const anterior = await transaction.get(adminDb.collection("registros_ponto").doc(idRegistroPonto(uid, body.data!, tipoAnterior)));
         if (!anterior.exists) throw new Error("SEQUENCIA_INVALIDA");
@@ -94,6 +111,10 @@ export async function POST(request: NextRequest) {
         metodoGeolocalizacao,
         criadoEm: Timestamp.now(),
       };
+      if (saidaAntecipada) {
+        dadosRegistro.saidaAntecipada = true;
+        dadosRegistro.motivoSaidaAntecipada = motivoSaidaAntecipada;
+      }
       if (informouLocalizacao) {
         dadosRegistro.latitude = body.latitude;
         dadosRegistro.longitude = body.longitude;
@@ -108,6 +129,7 @@ export async function POST(request: NextRequest) {
   } catch (erro) {
     const codigo = (erro as Error).message;
     if (codigo === "REGISTRO_JA_EXISTE") return NextResponse.json({ erro: "Este ponto já foi registrado.", codigo }, { status: 409 });
+    if (codigo === "DIA_ENCERRADO") return NextResponse.json({ erro: "Sua jornada de hoje já foi encerrada.", codigo }, { status: 409 });
     if (codigo === "SEQUENCIA_INVALIDA") return NextResponse.json({ erro: "A sequência de registros não é válida.", codigo }, { status: 400 });
     const mensagem = codigo ?? "";
     if (mensagem.includes("inativo") || mensagem.includes("não encontrado") || mensagem.includes("não verificado")) return NextResponse.json({ erro: "Acesso negado." }, { status: 403 });

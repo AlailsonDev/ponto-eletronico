@@ -71,17 +71,23 @@ export function TabelaHistorico({
                         </Badge>
                       )
                     )}
+                    {dia.saida?.saidaAntecipada && (
+                      <Badge cor="amber">Saída antecipada</Badge>
+                    )}
                     {!!dia.minutosAtraso && dia.minutosAtraso > 0 && (
                       <Badge cor="amber">Atraso {formatarMinutos(dia.minutosAtraso)}</Badge>
                     )}
                     {!!dia.minutosHoraExtra && dia.minutosHoraExtra > 0 && (
                       <Badge cor="green">Extra {formatarMinutos(dia.minutosHoraExtra)}</Badge>
                     )}
-                    {!dia.ausencia && temRegistro && !dia.incompleta && !dia.minutosAtraso && !dia.minutosHoraExtra && (
+                    {!dia.ausencia && temRegistro && !dia.incompleta && !dia.minutosAtraso && !dia.minutosHoraExtra && !dia.saida?.saidaAntecipada && (
                       <Badge cor="neutral">Normal</Badge>
                     )}
                     {dia.ausencia && (
                       <span className="block w-full font-body text-xs text-ink-500">{dia.ausencia.motivo}</span>
+                    )}
+                    {dia.saida?.motivoSaidaAntecipada && (
+                      <span className="block w-full font-body text-xs text-ink-500">{dia.saida.motivoSaidaAntecipada}</span>
                     )}
                   </div>
                 </td>

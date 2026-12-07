@@ -10,10 +10,12 @@ interface BotaoRegistroProps {
   diaNaoTrabalhado?: boolean;
   registrando: boolean;
   desabilitado?: boolean;
+  /** O dia foi encerrado por saída antecipada (muda a mensagem final). */
+  saidaAntecipada?: boolean;
   onRegistrar: () => void;
 }
 
-export function BotaoRegistro({ proximoTipo, diaNaoTrabalhado, registrando, desabilitado, onRegistrar }: BotaoRegistroProps) {
+export function BotaoRegistro({ proximoTipo, diaNaoTrabalhado, registrando, desabilitado, saidaAntecipada, onRegistrar }: BotaoRegistroProps) {
   const [confirmacaoAberta, setConfirmacaoAberta] = useState(false);
 
   function confirmarRegistro() {
@@ -34,10 +36,12 @@ export function BotaoRegistro({ proximoTipo, diaNaoTrabalhado, registrando, desa
       <div className="flex flex-col items-center gap-2 rounded-card border border-green-600/20 bg-green-100 px-6 py-8 text-center shadow-sm">
         <CheckCircle2 className="h-8 w-8 text-green-600" />
         <p className="font-display text-base font-semibold text-green-600">
-          Jornada concluída
+          {saidaAntecipada ? "Jornada encerrada" : "Jornada concluída"}
         </p>
         <p className="font-body text-sm text-ink-600">
-          Todos os registros de hoje foram feitos. Até amanhã!
+          {saidaAntecipada
+            ? "Sua saída antecipada foi registrada. Não é possível fazer novos registros hoje."
+            : "Todos os registros de hoje foram feitos. Até amanhã!"}
         </p>
       </div>
     );
