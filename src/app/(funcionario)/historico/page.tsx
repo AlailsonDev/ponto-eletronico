@@ -30,6 +30,10 @@ function HistoricoConteudo() {
     (item) => item.categoria && item.status === "aprovada" && item.data.startsWith(anoMesSelecionado)
   );
 
+  const pendentesDoMes = solicitacoes.filter(
+    (item) => item.status === "pendente" && item.data.startsWith(anoMesSelecionado)
+  );
+
   return (
     <div className="min-h-screen bg-surface">
       <AppHeader usuario={perfil} />
@@ -61,7 +65,7 @@ function HistoricoConteudo() {
           </div>
         ) : (
           <>
-            <TabelaHistorico dias={dias} ausencias={ausenciasAprovadasDoMes} />
+            <TabelaHistorico dias={dias} ausencias={ausenciasAprovadasDoMes} pendentes={pendentesDoMes} />
             <SolicitarCorrecao
               registros={registros}
               solicitacoes={solicitacoes}
