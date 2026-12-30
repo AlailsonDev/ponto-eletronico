@@ -6,7 +6,8 @@ import { Eye, EyeOff, Clock3 } from "lucide-react";
 import Image from "next/image";
 import logoCGM from "@/assets/CGM.png";
 import background from "@/assets/background.svg";
-import arvoreTecnologia from "@/assets/arvore-tecnologia.svg.png";
+import logoPrefeitura from "@/assets/prefeitura-jaboatao.png";
+import logoCtrlLab from "@/assets/ctrl-lab.png";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import {
@@ -195,22 +196,29 @@ export default function LoginPage() {
           <p className="mb-8 font-brand text-3xl tracking-wide text-navy-900 md:hidden">
             CtrlClock
           </p>
-          <div className="mb-12 flex items-center justify-start gap-1">
-  <Image
-    src={arvoreTecnologia}
-    alt=""
-    aria-hidden="true"
-    className="h-24 w-24 object-contain"
-    priority
-  />
-
-  <Image
-    src={logoCGM}
-    alt="Controladoria Geral do Município"
-    className="h-auto w-52 object-contain"
-    priority
-  />
-</div>
+          {/* Logos lado a lado: larguras em % do formulário (com teto), para
+              encolherem juntas em telas estreitas. A da árvore de tecnologia
+              foi retirada por enquanto (arquivo mantido em src/assets). */}
+          <div className="mb-8 flex items-center justify-between gap-[3%] sm:mb-10">
+            <Image
+              src={logoCGM}
+              alt="Controladoria Geral do Município"
+              className="h-auto w-[44%] max-w-44 object-contain"
+              priority
+            />
+            <Image
+              src={logoPrefeitura}
+              alt="Prefeitura do Jaboatão dos Guararapes"
+              className="h-auto w-[22%] max-w-[5.5rem] object-contain"
+              priority
+            />
+            <Image
+              src={logoCtrlLab}
+              alt="CtrlLab — Inovação em Controle"
+              className="h-auto w-[26%] max-w-24 object-contain"
+              priority
+            />
+          </div>
           <h1 className="font-display text-2xl font-semibold text-ink-900">
             {modoRecuperacao ? "Recuperar senha" : "Entrar"}
           </h1>
